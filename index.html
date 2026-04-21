@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#534AB7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Départements">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Départements français</title>
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --surface-2: #ebe9e1;
+    --text: #2C2C2A;
+    --text-2: #5F5E5A;
+    --text-3: #888780;
+    --border: rgba(0,0,0,0.12);
+    --accent: #534AB7;
+    --accent-soft: #EEEDFE;
+    --accent-dark: #3C3489;
+    --success-bg: #EAF3DE;
+    --success-fg: #3B6D11;
+    --danger-bg: #FCEBEB;
+    --danger-fg: #A32D2D;
+    --warning-bg: #FAEEDA;
+    --warning-fg: #854F0B;
+    --point: #993C1D;
+    --point-bg: #FFFFFF;
+    --hover: #CECBF6;
+    --pinned: #AFA9EC;
+    --correct: #C0DD97;
+    --wrong: #F7C1C1;
+    --target: #FAC775;
+    --dept-default: #F1EFE8;
+    --stroke: rgba(0,0,0,0.25);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1a;
+      --surface: #242422;
+      --surface-2: #2C2C2A;
+      --text: #F1EFE8;
+      --text-2: #B4B2A9;
+      --text-3: #888780;
+      --border: rgba(255,255,255,0.15);
+      --accent: #7F77DD;
+      --accent-soft: #26215C;
+      --accent-dark: #AFA9EC;
+      --success-bg: #173404;
+      --success-fg: #C0DD97;
+      --danger-bg: #501313;
+      --danger-fg: #F7C1C1;
+      --warning-bg: #412402;
+      --warning-fg: #FAC775;
+      --point: #F5C4B3;
+      --point-bg: #242422;
+      --hover: #534AB7;
+      --pinned: #3C3489;
+      --correct: #27500A;
+      --wrong: #791F1F;
+      --target: #854F0B;
+      --dept-default: #2C2C2A;
+      --stroke: rgba(255,255,255,0.2);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 12px 14px 8px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  h1 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    color: var(--text);
+  }
+  .modes {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .modes::-webkit-scrollbar { display: none; }
+  .mode-btn {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .mode-btn.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+  .mode-btn:active { transform: scale(0.96); }
+
+  .info-panel {
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    min-height: 54px;
+    font-size: 14px;
+  }
+  .info-placeholder { color: var(--text-3); font-size: 13px; }
+  .info-dept-name { font-size: 17px; font-weight: 600; }
+  .info-dept-sub { font-size: 13px; color: var(--text-2); margin-top: 1px; }
+  .info-hint { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+
+  .quiz-stats {
+    padding: 8px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: none;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .quiz-stats strong { color: var(--text); font-weight: 600; }
+  .quiz-stats .skip {
+    margin-left: auto;
+    padding: 4px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-2);
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .map-container {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    overflow: hidden;
+  }
+  svg.map { width: 100%; height: 100%; display: block; touch-action: manipulation; }
+
+  .quiz-input-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    align-items: center;
+  }
+  .quiz-input {
+    flex: 1;
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 15px;
+    font-family: inherit;
+  }
+  .quiz-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .quiz-btn {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .quiz-btn:active { transform: scale(0.96); }
+
+  .feedback-ok { color: var(--success-fg); font-weight: 600; }
+  .feedback-ko { color: var(--danger-fg); font-weight: 600; }
+  .next-btn {
+    margin-top: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  footer {
+    padding: 6px 14px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-3);
+    text-align: center;
+  }
+
+  .install-prompt {
+    display: none;
+    margin: 8px 14px 0;
+    padding: 10px 12px;
+    background: var(--accent-soft);
+    border-radius: 10px;
+    font-size: 12px;
+    color: var(--accent-dark);
+  }
+  .install-prompt.show { display: block; }
+  .install-btn {
+    margin-left: 8px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-2);
+    font-size: 14px;
+  }
+
+  .toggle-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-2);
+    margin-top: 6px;
+  }
+  .toggle-switch {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    background: var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .toggle-switch.on { background: var(--accent); }
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.15s;
+  }
+  .toggle-switch.on::after { transform: translateX(16px); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Départements français</h1>
+  <div class="modes" id="modes">
+    <button class="mode-btn active" data-mode="explore">Explorer</button>
+    <button class="mode-btn" data-mode="quiz-name">Trouver le département</button>
+    <button class="mode-btn" data-mode="quiz-num">Devine le numéro</button>
+    <button class="mode-btn" data-mode="quiz-pref">Devine la préfecture</button>
+  </div>
+  <div class="toggle-wrap">
+    <div class="toggle-switch" id="toggle-nums"></div>
+    <span>Afficher les numéros sur la carte</span>
+  </div>
+</header>
+
+<div class="install-prompt" id="install-prompt">
+  Installer l'app sur l'écran d'accueil ?
+  <button class="install-btn" id="install-btn">Installer</button>
+</div>
+
+<div class="info-panel" id="info-panel">
+  <span class="info-placeholder">Touche un département pour voir son numéro et sa préfecture.</span>
+</div>
+
+<div class="quiz-stats" id="quiz-stats">
+  <span>Score : <strong id="score">0</strong> / <strong id="total">0</strong></span>
+  <span>Précision : <strong id="accuracy">—</strong></span>
+  <button class="skip" id="skip-question">Passer ↷</button>
+</div>
+
+<div class="map-container">
+  <div class="loading" id="loading">Chargement de la carte…</div>
+  <svg class="map" id="map" viewBox="0 0 680 760" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+
+<footer>Touche pour explorer · Glisse pour scroller · Apprends à ton rythme</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+const deptData = {
+  "Ain":{n:"01",p:"Bourg-en-Bresse",c:[5.2233,46.2044]},
+  "Aisne":{n:"02",p:"Laon",c:[3.6236,49.5646]},
+  "Allier":{n:"03",p:"Moulins",c:[3.3328,46.5646]},
+  "Alpes-de-Haute-Provence":{n:"04",p:"Digne-les-Bains",c:[6.2353,44.0929]},
+  "Hautes-Alpes":{n:"05",p:"Gap",c:[6.0820,44.5594]},
+  "Alpes-Maritimes":{n:"06",p:"Nice",c:[7.2620,43.7102]},
+  "Ardèche":{n:"07",p:"Privas",c:[4.5987,44.7349]},
+  "Ardennes":{n:"08",p:"Charleville-Mézières",c:[4.7226,49.7720]},
+  "Ariège":{n:"09",p:"Foix",c:[1.6056,42.9642]},
+  "Aube":{n:"10",p:"Troyes",c:[4.0736,48.2973]},
+  "Aude":{n:"11",p:"Carcassonne",c:[2.3534,43.2130]},
+  "Aveyron":{n:"12",p:"Rodez",c:[2.5735,44.3496]},
+  "Bouches-du-Rhône":{n:"13",p:"Marseille",c:[5.3698,43.2965]},
+  "Calvados":{n:"14",p:"Caen",c:[-0.3707,49.1829]},
+  "Cantal":{n:"15",p:"Aurillac",c:[2.4480,44.9260]},
+  "Charente":{n:"16",p:"Angoulême",c:[0.1596,45.6484]},
+  "Charente-Maritime":{n:"17",p:"La Rochelle",c:[-1.1508,46.1603]},
+  "Cher":{n:"18",p:"Bourges",c:[2.3960,47.0810]},
+  "Corrèze":{n:"19",p:"Tulle",c:[1.7704,45.2679]},
+  "Corse-du-Sud":{n:"2A",p:"Ajaccio",c:[8.7369,41.9192]},
+  "Haute-Corse":{n:"2B",p:"Bastia",c:[9.4506,42.6977]},
+  "Côte-d'Or":{n:"21",p:"Dijon",c:[5.0415,47.3220]},
+  "Côtes-d'Armor":{n:"22",p:"Saint-Brieuc",c:[-2.7653,48.5136]},
+  "Creuse":{n:"23",p:"Guéret",c:[1.8713,46.1717]},
+  "Dordogne":{n:"24",p:"Périgueux",c:[0.7184,45.1848]},
+  "Doubs":{n:"25",p:"Besançon",c:[6.0240,47.2378]},
+  "Drôme":{n:"26",p:"Valence",c:[4.8918,44.9334]},
+  "Eure":{n:"27",p:"Évreux",c:[1.1510,49.0270]},
+  "Eure-et-Loir":{n:"28",p:"Chartres",c:[1.4880,48.4469]},
+  "Finistère":{n:"29",p:"Quimper",c:[-4.1024,47.9960]},
+  "Gard":{n:"30",p:"Nîmes",c:[4.3601,43.8367]},
+  "Haute-Garonne":{n:"31",p:"Toulouse",c:[1.4442,43.6047]},
+  "Gers":{n:"32",p:"Auch",c:[0.5856,43.6465]},
+  "Gironde":{n:"33",p:"Bordeaux",c:[-0.5792,44.8378]},
+  "Hérault":{n:"34",p:"Montpellier",c:[3.8767,43.6108]},
+  "Ille-et-Vilaine":{n:"35",p:"Rennes",c:[-1.6778,48.1173]},
+  "Indre":{n:"36",p:"Châteauroux",c:[1.6966,46.8103]},
+  "Indre-et-Loire":{n:"37",p:"Tours",c:[0.6848,47.3941]},
+  "Isère":{n:"38",p:"Grenoble",c:[5.7245,45.1885]},
+  "Jura":{n:"39",p:"Lons-le-Saunier",c:[5.5539,46.6750]},
+  "Landes":{n:"40",p:"Mont-de-Marsan",c:[-0.4996,43.8914]},
+  "Loir-et-Cher":{n:"41",p:"Blois",c:[1.3360,47.5860]},
+  "Loire":{n:"42",p:"Saint-Étienne",c:[4.3872,45.4397]},
+  "Haute-Loire":{n:"43",p:"Le Puy-en-Velay",c:[3.8852,45.0430]},
+  "Loire-Atlantique":{n:"44",p:"Nantes",c:[-1.5536,47.2184]},
+  "Loiret":{n:"45",p:"Orléans",c:[1.9090,47.9029]},
+  "Lot":{n:"46",p:"Cahors",c:[1.4420,44.4475]},
+  "Lot-et-Garonne":{n:"47",p:"Agen",c:[0.6169,44.2048]},
+  "Lozère":{n:"48",p:"Mende",c:[3.5006,44.5180]},
+  "Maine-et-Loire":{n:"49",p:"Angers",c:[-0.5632,47.4784]},
+  "Manche":{n:"50",p:"Saint-Lô",c:[-1.0895,49.1156]},
+  "Marne":{n:"51",p:"Châlons-en-Champagne",c:[4.3654,48.9566]},
+  "Haute-Marne":{n:"52",p:"Chaumont",c:[5.1389,48.1115]},
+  "Mayenne":{n:"53",p:"Laval",c:[-0.7697,48.0737]},
+  "Meurthe-et-Moselle":{n:"54",p:"Nancy",c:[6.1844,48.6921]},
+  "Meuse":{n:"55",p:"Bar-le-Duc",c:[5.1605,48.7719]},
+  "Morbihan":{n:"56",p:"Vannes",c:[-2.7602,47.6587]},
+  "Moselle":{n:"57",p:"Metz",c:[6.1757,49.1193]},
+  "Nièvre":{n:"58",p:"Nevers",c:[3.1561,46.9896]},
+  "Nord":{n:"59",p:"Lille",c:[3.0573,50.6292]},
+  "Oise":{n:"60",p:"Beauvais",c:[2.0833,49.4294]},
+  "Orne":{n:"61",p:"Alençon",c:[0.0843,48.4309]},
+  "Pas-de-Calais":{n:"62",p:"Arras",c:[2.7772,50.2910]},
+  "Puy-de-Dôme":{n:"63",p:"Clermont-Ferrand",c:[3.0870,45.7797]},
+  "Pyrénées-Atlantiques":{n:"64",p:"Pau",c:[-0.3707,43.2951]},
+  "Hautes-Pyrénées":{n:"65",p:"Tarbes",c:[0.0780,43.2328]},
+  "Pyrénées-Orientales":{n:"66",p:"Perpignan",c:[2.8954,42.6887]},
+  "Bas-Rhin":{n:"67",p:"Strasbourg",c:[7.7521,48.5734]},
+  "Haut-Rhin":{n:"68",p:"Colmar",c:[7.3589,48.0794]},
+  "Rhône":{n:"69",p:"Lyon",c:[4.8357,45.7640]},
+  "Haute-Saône":{n:"70",p:"Vesoul",c:[6.1541,47.6236]},
+  "Saône-et-Loire":{n:"71",p:"Mâcon",c:[4.8317,46.3080]},
+  "Sarthe":{n:"72",p:"Le Mans",c:[0.1996,48.0061]},
+  "Savoie":{n:"73",p:"Chambéry",c:[5.9203,45.5646]},
+  "Haute-Savoie":{n:"74",p:"Annecy",c:[6.1294,45.8992]},
+  "Paris":{n:"75",p:"Paris",c:[2.3522,48.8566]},
+  "Seine-Maritime":{n:"76",p:"Rouen",c:[1.0886,49.4431]},
+  "Seine-et-Marne":{n:"77",p:"Melun",c:[2.6603,48.5416]},
+  "Yvelines":{n:"78",p:"Versailles",c:[2.1301,48.8014]},
+  "Deux-Sèvres":{n:"79",p:"Niort",c:[-0.4648,46.3239]},
+  "Somme":{n:"80",p:"Amiens",c:[2.2957,49.8941]},
+  "Tarn":{n:"81",p:"Albi",c:[2.1430,43.9298]},
+  "Tarn-et-Garonne":{n:"82",p:"Montauban",c:[1.3550,44.0178]},
+  "Var":{n:"83",p:"Toulon",c:[5.9280,43.1242]},
+  "Vaucluse":{n:"84",p:"Avignon",c:[4.8057,43.9493]},
+  "Vendée":{n:"85",p:"La Roche-sur-Yon",c:[-1.4264,46.6705]},
+  "Vienne":{n:"86",p:"Poitiers",c:[0.3404,46.5802]},
+  "Haute-Vienne":{n:"87",p:"Limoges",c:[1.2644,45.8336]},
+  "Vosges":{n:"88",p:"Épinal",c:[6.4494,48.1725]},
+  "Yonne":{n:"89",p:"Auxerre",c:[3.5735,47.7982]},
+  "Territoire de Belfort":{n:"90",p:"Belfort",c:[6.8628,47.6380]},
+  "Essonne":{n:"91",p:"Évry-Courcouronnes",c:[2.4401,48.6301]},
+  "Hauts-de-Seine":{n:"92",p:"Nanterre",c:[2.2070,48.8924]},
+  "Seine-Saint-Denis":{n:"93",p:"Bobigny",c:[2.4407,48.9105]},
+  "Val-de-Marne":{n:"94",p:"Créteil",c:[2.4559,48.7909]},
+  "Val-d'Oise":{n:"95",p:"Cergy",c:[2.0776,49.0351]},
+  "Guadeloupe":{n:"971",p:"Basse-Terre",c:[-61.7248,15.9958]},
+  "Martinique":{n:"972",p:"Fort-de-France",c:[-61.0242,14.6161]},
+  "Guyane française":{n:"973",p:"Cayenne",c:[-52.3355,4.9346]},
+  "La Réunion":{n:"974",p:"Saint-Denis",c:[55.4481,-20.8789]},
+  "Mayotte":{n:"976",p:"Mamoudzou",c:[45.2375,-12.7795]}
+};
+
+const nameAliases = {
+  "Haute-Rhin": "Haut-Rhin",
+  "Bas-Rhin": "Bas-Rhin",
+  "Seine-Et-Marne": "Seine-et-Marne",
+  "Seine et Marne": "Seine-et-Marne",
+  "Meurthe-Et-Moselle": "Meurthe-et-Moselle",
+  "Meurthe et Moselle": "Meurthe-et-Moselle",
+  "Guyane Française": "Guyane française",
+  "La Reunion": "La Réunion",
+  "Reunion": "La Réunion",
+  "Côte-D'Or": "Côte-d'Or",
+  "Côtes-D'Armor": "Côtes-d'Armor",
+  "Val-D'Oise": "Val-d'Oise"
+};
+
+function resolveName(rawName) {
+  if (deptData[rawName]) return rawName;
+  if (nameAliases[rawName]) return nameAliases[rawName];
+  const cleanNorm = rawName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-'\s]/g, '');
+  for (const k of Object.keys(deptData)) {
+    const kNorm = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-'\s]/g, '');
+    if (kNorm === cleanNorm) return k;
+  }
+  return null;
+}
+
+function normalize(s) {
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[-'\s]/g, '').trim();
+}
+
+let mode = 'explore';
+let showNums = false;
+let pinned = null;
+let score = 0;
+let total = 0;
+let currentTarget = null;
+let allFeatures = [];
+let metroProjection = null;
+const domProjections = {};
+
+const svg = d3.select('#map');
+const deptLayer = svg.append('g');
+const numLayer = svg.append('g').style('pointer-events', 'none');
+const pointLayer = svg.append('g').style('pointer-events', 'none');
+
+const infoPanel = document.getElementById('info-panel');
+const quizStats = document.getElementById('quiz-stats');
+const loadingEl = document.getElementById('loading');
+
+function getCssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function projectPoint(name) {
+  const coords = deptData[name].c;
+  if (['Guadeloupe','Martinique','Guyane française','La Réunion','Mayotte'].includes(name)) {
+    const proj = domProjections[name];
+    if (!proj) return null;
+    const [x, y] = proj.projection(coords);
+    return [x + proj.offsetX, y + proj.offsetY];
+  }
+  return metroProjection(coords);
+}
+
+function drawPoint(name) {
+  pointLayer.selectAll('*').remove();
+  const pos = projectPoint(name);
+  if (!pos) return;
+  const [x, y] = pos;
+  const d = deptData[name];
+
+  pointLayer.append('circle')
+    .attr('cx', x).attr('cy', y).attr('r', 7)
+    .attr('fill', 'none')
+    .attr('stroke', getCssVar('--point'))
+    .attr('stroke-width', 1.5).attr('opacity', 0.6);
+  pointLayer.append('circle')
+    .attr('cx', x).attr('cy', y).attr('r', 4)
+    .attr('fill', getCssVar('--point'));
+
+  const label = d.p;
+  const labelW = label.length * 6.5 + 14;
+  const labelX = Math.min(680 - labelW - 4, Math.max(4, x - labelW / 2));
+  const labelY = y - 24;
+  const g = pointLayer.append('g');
+  g.append('rect')
+    .attr('x', labelX).attr('y', labelY - 12).attr('width', labelW).attr('height', 18)
+    .attr('rx', 4)
+    .attr('fill', getCssVar('--point-bg'))
+    .attr('stroke', getCssVar('--point'))
+    .attr('stroke-width', 0.8);
+  g.append('text')
+    .attr('x', labelX + labelW / 2).attr('y', labelY).attr('text-anchor', 'middle').attr('dominant-baseline', 'middle')
+    .style('font-size', '12px').style('font-weight', '600').style('fill', getCssVar('--point'))
+    .text(label);
+}
+
+function clearPoint() { pointLayer.selectAll('*').remove(); }
+
+function renderExploreInfo(name) {
+  if (!name) {
+    infoPanel.innerHTML = '<span class="info-placeholder">Touche un département pour voir son numéro et sa préfecture.</span>';
+    return;
+  }
+  const d = deptData[name];
+  infoPanel.innerHTML = `<div class="info-dept-name">${d.n} — ${name}</div><div class="info-dept-sub">Préfecture : ${d.p}</div>`;
+}
+
+function setActiveButton() {
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+}
+
+function setMode(newMode) {
+  mode = newMode;
+  pinned = null;
+  currentTarget = null;
+  score = 0; total = 0;
+  document.getElementById('score').textContent = 0;
+  document.getElementById('total').textContent = 0;
+  document.getElementById('accuracy').textContent = '—';
+  clearPoint();
+  setActiveButton();
+  quizStats.style.display = mode === 'explore' ? 'none' : 'flex';
+  deptLayer.selectAll('path.dept').attr('fill', getCssVar('--dept-default'));
+  if (mode === 'explore') renderExploreInfo(null); else nextQuestion();
+}
+
+function updateAccuracy() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('total').textContent = total;
+  const acc = total > 0 ? Math.round(100 * score / total) + ' %' : '—';
+  document.getElementById('accuracy').textContent = acc;
+}
+
+function pickRandomDept() {
+  return allFeatures[Math.floor(Math.random() * allFeatures.length)];
+}
+
+function escapeAttr(s) { return s.replace(/"/g, '&quot;'); }
+
+function nextQuestion() {
+  deptLayer.selectAll('path.dept').attr('fill', getCssVar('--dept-default'));
+  clearPoint();
+  currentTarget = pickRandomDept();
+  const name = currentTarget._deptName;
+  const d = deptData[name];
+
+  if (mode === 'quiz-name') {
+    infoPanel.innerHTML = `<div class="info-dept-sub">Trouve sur la carte :</div><div class="info-dept-name">${name} <span style="color: var(--text-2); font-weight: 400;">(n° ${d.n})</span></div>`;
+  } else if (mode === 'quiz-num') {
+    deptLayer.selectAll('path.dept').filter(function(){ return this.getAttribute('data-name') === name; }).attr('fill', getCssVar('--target'));
+    infoPanel.innerHTML = `<div class="info-dept-sub">Numéro du département en jaune ?</div><div class="quiz-input-row"><input id="num-answer" class="quiz-input" type="text" inputmode="text" placeholder="ex : 42" autocomplete="off" autocapitalize="off" /><button id="submit-num" class="quiz-btn">Valider</button></div>`;
+    setTimeout(() => {
+      const input = document.getElementById('num-answer');
+      if (input) {
+        input.focus();
+        input.addEventListener('keydown', e => { if (e.key === 'Enter') submitNumAnswer(); });
+        document.getElementById('submit-num').addEventListener('click', submitNumAnswer);
+      }
+    }, 50);
+  } else if (mode === 'quiz-pref') {
+    deptLayer.selectAll('path.dept').filter(function(){ return this.getAttribute('data-name') === name; }).attr('fill', getCssVar('--target'));
+    infoPanel.innerHTML = `<div class="info-dept-sub">Préfecture de <strong style="color: var(--text);">${name}</strong> (${d.n}) ?</div><div class="quiz-input-row"><input id="pref-answer" class="quiz-input" type="text" placeholder="ex : Marseille" autocomplete="off" /><button id="submit-pref" class="quiz-btn">Valider</button></div>`;
+    setTimeout(() => {
+      const input = document.getElementById('pref-answer');
+      if (input) {
+        input.focus();
+        input.addEventListener('keydown', e => { if (e.key === 'Enter') submitPrefAnswer(); });
+        document.getElementById('submit-pref').addEventListener('click', submitPrefAnswer);
+      }
+    }, 50);
+  }
+}
+
+function selectDeptPath(name) {
+  return deptLayer.selectAll('path.dept').filter(function(){ return this.getAttribute('data-name') === name; });
+}
+
+function showFeedback(isCorrect, name, message) {
+  const d = deptData[name];
+  drawPoint(name);
+  if (isCorrect) {
+    score++;
+    selectDeptPath(name).attr('fill', getCssVar('--correct'));
+    infoPanel.innerHTML = `<div class="feedback-ok">Bravo ! ${d.n} — ${name}, préfecture ${d.p}</div><button id="next-q" class="next-btn">Suivant →</button>`;
+  } else {
+    selectDeptPath(name).attr('fill', getCssVar('--wrong'));
+    infoPanel.innerHTML = `<div class="feedback-ko">${message}</div><button id="next-q" class="next-btn">Suivant →</button>`;
+  }
+  updateAccuracy();
+  setTimeout(() => {
+    const nb = document.getElementById('next-q');
+    if (nb) nb.addEventListener('click', nextQuestion);
+  }, 50);
+}
+
+function submitNumAnswer() {
+  const input = document.getElementById('num-answer');
+  if (!input) return;
+  const answer = input.value.trim().toUpperCase();
+  const name = currentTarget._deptName;
+  const correct = deptData[name].n;
+  total++;
+  const normalized = answer.replace(/^0+/, '') === correct.replace(/^0+/, '') || answer === correct;
+  showFeedback(normalized, name, `Raté. ${name} = ${correct} (réponse : ${answer || '—'})`);
+}
+
+function submitPrefAnswer() {
+  const input = document.getElementById('pref-answer');
+  if (!input) return;
+  const answer = input.value.trim();
+  const name = currentTarget._deptName;
+  const correct = deptData[name].p;
+  total++;
+  const isCorrect = normalize(answer) === normalize(correct);
+  showFeedback(isCorrect, name, `Raté. ${name} → ${correct} (réponse : ${answer || '—'})`);
+}
+
+function handleClick(feature) {
+  const name = feature._deptName;
+  if (!deptData[name]) return;
+
+  if (mode === 'explore') {
+    pinned = pinned === name ? null : name;
+    deptLayer.selectAll('path.dept').attr('fill', function(d) {
+      return this.getAttribute('data-name') === pinned ? getCssVar('--pinned') : getCssVar('--dept-default');
+    });
+    if (pinned) {
+      const d = deptData[name];
+      drawPoint(name);
+      infoPanel.innerHTML = `<div class="info-dept-name">${d.n} — ${name}</div><div class="info-dept-sub">Préfecture : ${d.p}</div><div class="info-hint">Touche à nouveau pour désépingler</div>`;
+    } else {
+      clearPoint();
+      renderExploreInfo(null);
+    }
+  } else if (mode === 'quiz-name') {
+    total++;
+    const isCorrect = name === currentTarget._deptName;
+    if (!isCorrect) {
+      selectDeptPath(currentTarget._deptName).attr('fill', getCssVar('--correct'));
+    }
+    const d = deptData[name];
+    const td = deptData[currentTarget._deptName];
+    showFeedback(isCorrect, isCorrect ? name : currentTarget._deptName,
+      `Raté. Tu as touché ${name} (${d.n}). Le bon : ${currentTarget._deptName} (${td.n}, ${td.p}).`);
+  }
+}
+
+d3.json('https://cdn.jsdelivr.net/npm/datamaps@0.5.10/src/js/data/fra.topo.json').then(topo => {
+  loadingEl.style.display = 'none';
+  const rawFeatures = topojson.feature(topo, topo.objects.fra).features;
+
+  const features = [];
+  const matched = new Set();
+  rawFeatures.forEach(f => {
+    const resolved = resolveName(f.properties.name);
+    if (resolved) {
+      f._deptName = resolved;
+      features.push(f);
+      matched.add(resolved);
+    }
+  });
+
+  const missing = Object.keys(deptData).filter(n => !matched.has(n));
+  if (missing.length > 0) {
+    console.warn('Départements non trouvés dans topojson:', missing);
+  }
+
+  const domNames = ['Guadeloupe','Martinique','Guyane française','La Réunion','Mayotte'];
+  const metroFeatures = features.filter(f => !domNames.includes(f._deptName));
+  const domFeatures = features.filter(f => domNames.includes(f._deptName));
+
+  const W = 680, H = 760;
+  const metroH = H - 140;
+  const metroCollection = { type: 'FeatureCollection', features: metroFeatures };
+  metroProjection = d3.geoConicConformal().center([2.454, 46.279]).parallels([44, 49]).fitSize([W - 20, metroH], metroCollection);
+  const path = d3.geoPath(metroProjection);
+
+  deptLayer.selectAll('path')
+    .data(metroFeatures)
+    .join('path')
+    .attr('class', 'dept')
+    .attr('d', path)
+    .attr('data-name', d => d._deptName)
+    .attr('fill', getCssVar('--dept-default'))
+    .attr('stroke', getCssVar('--stroke'))
+    .attr('stroke-width', 0.6)
+    .style('cursor', 'pointer')
+    .on('click', (e, d) => handleClick(d))
+    .on('touchstart', (e, d) => {
+      if (mode === 'explore' && !pinned) {
+        selectDeptPath(d._deptName).attr('fill', getCssVar('--hover'));
+      }
+    })
+    .on('touchend', (e, d) => {
+      if (mode === 'explore' && !pinned) {
+        setTimeout(() => { if (!pinned) selectDeptPath(d._deptName).attr('fill', getCssVar('--dept-default')); }, 100);
+      }
+    });
+
+  numLayer.selectAll('text')
+    .data(metroFeatures)
+    .join('text')
+    .attr('class', 'num')
+    .attr('x', d => path.centroid(d)[0])
+    .attr('y', d => path.centroid(d)[1])
+    .attr('text-anchor', 'middle')
+    .attr('dominant-baseline', 'middle')
+    .style('font-size', '10px')
+    .style('font-weight', '600')
+    .style('fill', getCssVar('--text'))
+    .style('opacity', showNums ? 1 : 0)
+    .text(d => deptData[d._deptName].n);
+
+  const domBoxY = H - 125;
+  const domSize = 58;
+  const domGap = 8;
+  const totalDomW = domFeatures.length * (domSize + domGap) - domGap;
+  const domStartX = (W - totalDomW) / 2;
+
+  svg.append('text')
+    .attr('x', W / 2).attr('y', domBoxY - 4)
+    .attr('text-anchor', 'middle')
+    .style('font-size', '11px')
+    .style('font-weight', '600')
+    .style('fill', getCssVar('--text-2'))
+    .text('Outre-mer');
+
+  domFeatures.forEach((f, i) => {
+    const offsetX = domStartX + i * (domSize + domGap);
+    const offsetY = domBoxY + 6;
+    const domProj = d3.geoMercator().fitSize([domSize, domSize], f);
+    domProjections[f._deptName] = { projection: domProj, offsetX, offsetY };
+    const domPath = d3.geoPath(domProj);
+    const g = svg.append('g').attr('transform', `translate(${offsetX}, ${offsetY})`);
+    g.append('rect').attr('width', domSize).attr('height', domSize)
+      .attr('fill', 'none')
+      .attr('stroke', getCssVar('--stroke'))
+      .attr('stroke-width', 0.6).attr('rx', 5);
+    const p = g.append('path')
+      .attr('class', 'dept')
+      .attr('d', domPath(f))
+      .attr('data-name', f._deptName)
+      .attr('fill', getCssVar('--dept-default'))
+      .attr('stroke', getCssVar('--stroke'))
+      .attr('stroke-width', 0.6)
+      .style('cursor', 'pointer')
+      .on('click', () => handleClick(f));
+    deptLayer.node().appendChild(p.node());
+    g.append('text')
+      .attr('x', domSize / 2).attr('y', domSize + 13)
+      .attr('text-anchor', 'middle')
+      .style('font-size', '10px').style('font-weight', '600')
+      .style('fill', getCssVar('--text-2'))
+      .text(deptData[f._deptName].n);
+  });
+
+  svg.node().appendChild(pointLayer.node());
+  allFeatures = [...metroFeatures, ...domFeatures];
+}).catch(err => {
+  loadingEl.innerHTML = 'Erreur de chargement de la carte.<br>Vérifie ta connexion et recharge.';
+  console.error(err);
+});
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => setMode(btn.dataset.mode));
+});
+
+document.getElementById('skip-question').addEventListener('click', () => {
+  if (currentTarget) { total++; updateAccuracy(); }
+  nextQuestion();
+});
+
+document.getElementById('toggle-nums').addEventListener('click', (e) => {
+  showNums = !showNums;
+  e.currentTarget.classList.toggle('on', showNums);
+  numLayer.selectAll('text.num').style('opacity', showNums ? 1 : 0);
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-prompt').classList.add('show');
+});
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-prompt').classList.remove('show');
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-prompt').classList.remove('show');
+});
+</script>
+</body>
+</html>
